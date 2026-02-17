@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="tr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometri Mantık Ustası</title>
+    <style>
+        :root {
+            --bg: #eceff1;
+            --primary: #455a64;
+            --triangle: #e91e63;
+            --quad: #3f51b5;
+            --circle: #ff9800;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .instructions {
+            font-size: 1.1rem;
+            color: #607d8b;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .game-board {
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            width: 100%;
+            max-width: 950px;
+            align-items: center;
+        }
+
+        .property-dock {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            min-height: 80px;
+        }
+
+        .property-card {
+            background: #fff;
+            border: 2px solid #cfd8dc;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: grab;
+            transition: all 0.2s;
+            max-width: 200px;
+            line-height: 1.2;
+        }
+
+        .property-card:hover {
+            border-color: var(--quad);
+            transform: scale(1.03);
+            background: #fdfdfd;
+        }
+
+        .bins {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .bin {
+            flex: 1;
+            min-width: 280px;
+            min-height: 280px;
+            background: white;
+            border-radius: 15px;
+            border-top: 8px solid #eee;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.02);
+            transition: all 0.3s;
+        }
+
+        .bin.drag-over {
+            background: #cfd8dc;
+        }
+
+        #bin-tri {
+            border-color: var(--triangle);
+        }
+
+        #bin-quad {
+            border-color: var(--quad);
+        }
+
+        #bin-circ {
+            border-color: var(--circle);
+        }
+
+        .bin-header {
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+        }
+
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .placed-prop {
+            background: #f1f8e9;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            width: 90%;
+            text-align: center;
+            border: 1px solid #dcedc8;
+            color: #33691e;
+        }
+
+        #feedback {
+            margin-top: 30px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            height: 2.5rem;
+        }
+
+        button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Geometri Mantık Ustası</h1>
+    <p class="instructions">Geometrik özellikleri doğru şekil kategorileriyle eşleştir!</p>
+
+    <div class="game-board">
+        <div class="property-dock" id="dock">
+            <!-- Properties -->
+        </div>
+
+        <div class="bins">
+            <div class="bin" id="bin-tri" data-type="tri">
+                <div class="bin-header" style="color:var(--triangle)">ÜÇGENLER</div>
+                <div class="item-list"></div>
+            </div>
+            <div class="bin" id="bin-quad" data-type="quad">
+                <div class="bin-header" style="color:var(--quad)">DÖRTGENLER</div>
+                <div class="item-list"></div>
+            </div>
+            <div class="bin" id="bin-circ" data-type="circ">
+                <div class="bin-header" style="color:var(--circle)">ÇEMBER/DAİRE</div>
+                <div class="item-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="feedback"></div>
+    <button onclick="location.reload()">Sıfırla ve Yeni Sorular</button>
+
+    <script>
+        const properties = [
+            { text: "İç açıları toplamı 180°'dir.", type: "tri" },
+            { text: "İç açıları toplamı 360°'dir.", type: "quad" },
+            { text: "Kenarı ve köşesi yoktur.", type: "circ" },
+            { text: "Tüm çapları birbirine eşittir.", type: "circ" },
+            { text: "3 kenarı ve 3 köşesi vardır.", type: "tri" },
+            { text: "Karşılıklı kenarları paraleldir (Paralelkenar).", type: "quad" },
+            { text: "4 kenarı ve 4 köşesi vardır.", type: "quad" },
+            { text: "Bir köşegeni yoktur.", type: "circ" },
+            { text: "Çevresi 2.π.r formülü ile bulunur.", type: "circ" },
+            { text: "En küçük kenar sayısına sahip çokgendir.", type: "tri" }
+        ];
+
+        const dock = document.getElementById('dock');
+        const bins = document.querySelectorAll('.bin');
+        const feedback = document.getElementById('feedback');
+        let solved = 0;
+        let total = 8;
+
+        function init() {
+            const shuffled = properties.sort(() => 0.5 - Math.random()).slice(0, 8);
+            shuffled.forEach((p, i) => {
+                const el = document.createElement('div');
+                el.className = 'property-card';
+                el.innerText = p.text;
+                el.draggable = true;
+                el.id = `p-${i}`;
+                el.dataset.type = p.type;
+
+                el.addEventListener('dragstart', e => {
+                    e.dataTransfer.setData('id', el.id);
+                    e.dataTransfer.setData('type', p.type);
+                });
+
+                dock.appendChild(el);
+            });
+            total = shuffled.length;
+        }
+
+        bins.forEach(bin => {
+            bin.addEventListener('dragover', e => {
+                e.preventDefault();
+                bin.classList.add('drag-over');
+            });
+
+            bin.addEventListener('dragleave', () => {
+                bin.classList.remove('drag-over');
+            });
+
+            bin.addEventListener('drop', e => {
+                e.preventDefault();
+                bin.classList.remove('drag-over');
+
+                const type = e.dataTransfer.getData('type');
+                const id = e.dataTransfer.getData('id');
+                const binType = bin.dataset.type;
+
+                if (type === binType) {
+                    const card = document.getElementById(id);
+                    const item = document.createElement('div');
+                    item.className = 'placed-prop';
+                    item.innerText = card.innerText;
+                    bin.querySelector('.item-list').appendChild(item);
+                    card.remove();
+                    solved++;
+
+                    feedback.innerText = "Mantıklı! ✅";
+                    feedback.style.color = "#388e3c";
+
+                    if (solved === total) {
+                        feedback.innerText = "Teorem Kanıtlandı! Tüm özellikleri bildin. 📏🎯🏆";
+                    }
+                } else {
+                    feedback.innerText = "Hata! Bu özellik bu sınıfa ait değil. ❌";
+                    feedback.style.color = "#d32f2f";
+                    setTimeout(() => feedback.innerText = "", 1500);
+                }
+            });
+        });
+
+        init();
+    </script>
+</body>
+
+</html>
